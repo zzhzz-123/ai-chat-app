@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- ============================================
+     阶段1：前端先行
+     这个文件 = 一个完整的"前端"
+     浏览器直接打开它就能用（现在还没有后端）
+     ============================================ -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的第一个 AI 应用</title>
+
+  <style>
+    /* ---------- 这里是 CSS：皮肤 ----------
+       决定页面长什么样：颜色、大小、布局 */
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #f0f2f5;
+      display: flex;            /* flex 布局：让内容居中 */
+      justify-content: center;
+      height: 100vh;            /* 占满整个浏览器高度 */
+    }
+
+    /* 整个应用的外框 */
+    .app {
+      width: 500px;
+      height: 100vh;
+      background: white;
+      display: flex;
+      flex-direction: column;   /* 上下排列：标题在上，消息在中，输入框在下 */
+    }
+
+    /* 顶部标题栏 */
+    .header {
+      background: #4f46e5;
+      color: white;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    /* 中间的消息区 */
+    .messages {
+      flex: 1;                  /* 占满剩余空间 */
+      overflow-y: auto;         /* 消息太多时出现滚动条 */
+      padding: 16px;
+    }
+
+    /* 一条消息（气泡） */
+    .msg {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      word-break: break-all;    /* 长文本自动换行 */
+    }
+
+    /* 用户的消息：靠右，蓝色 */
+    .msg.user {
+      background: #4f46e5;
+      color: white;
+      margin-left: auto;        /* 自动左边距 = 推到右边 */
+    }
+
+    /* AI 的消息：靠左，灰色 */
+    .msg.ai {
+      background: #e5e7eb;
+      color: #1f2937;
+    }
+
+    /* 底部输入区 */
+    .input-area {
+      display: flex;
+      padding: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    /* 输入框 */
+    #input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    /* 发送按钮 */
+    #sendBtn {
+      margin-left: 8px;
+      padding: 10px 20px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ---------- 这里是 HTML：骨架 ----------
+       页面上的东西都在这里声明：
+       一个标题栏 + 一个消息区 + 一个输入框 + 一个按钮 -->
+  <div class="app">
+    <div class="header">🤖 我的第一个 AI 应用</div>
+
+    <!-- 消息会一条条被 JS 塞进这里 -->
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+      <!-- 输入框：用户打字的地方 -->
+      <input id="input" placeholder="输入消息，按回车发送...">
+      <!-- 发送按钮 -->
+      <button id="sendBtn">发送</button>
+    </div>
+  </div>
+
+  <script>
+    // ---------- 这里是 JavaScript：行为 ----------
+    // 点按钮或按回车时，发生什么，全在这里定义
+
+    // 拿到页面上的元素（通过 HTML 里定义的 id）
+    const messagesDiv = document.getElementById("messages");
+    const inputBox   = document.getElementById("input");
+    const sendBtn    = document.getElementById("sendBtn");
+
+    // 功能1：把一条消息显示到页面上
+    // 参数 role = "user"（用户）或 "ai"，content = 消息文字
+    function addMessage(role, content) {
+      const div = document.createElement("div"); // 造一个气泡 div
+      div.className = "msg " + role;             // 给气泡贴上标签：user 或 ai
+      div.textContent = content;                 // 把文字放进气泡
+      messagesDiv.appendChild(div);              // 把气泡挂到消息区
+      messagesDiv.scrollTop = messagesDiv.scrollHeight; // 自动滚到最新消息
+    }
+
+    // 功能2：调用后端 —— 把消息"快递"到服务器去
+    // 对比阶段1：以前回复是本地假装的（setTimeout 假回复）
+    // 现在：真正通过网络把消息送到服务器，再等回复飞回来
+    async function askBackend(userText) {
+      // fetch = 发快递。把消息 POST 到服务器的 /api/chat 柜台
+      const response = await fetch("/api/chat", {
+        method: "POST",                                  // 请求方式：送数据用 POST
+        headers: { "Content-Type": "application/json" }, // 告诉服务器：我讲的是 JSON
+        body: JSON.stringify({ message: userText })      // 消息打包成 JSON 送过去
+      });
+
+      // 服务器处理完，把回复装进 JSON 快递飞回来，这里拆包
+      const data = await response.json();
+      addMessage("ai", data.reply); // data.reply = 快递里的"reply"字段
+    }
+
+    // 功能3：发送消息的完整流程
+    function sendMessage() {
+      const text = inputBox.value.trim(); // 拿到输入框里的文字（去掉首尾空格）
+      if (text === "") return;            // 空的就不发
+
+      addMessage("user", text);           // 第1步：把用户的话显示出来
+      inputBox.value = "";                // 第2步：清空输入框
+
+      askBackend(text);                   // 第3步：消息起飞 → 服务器 → 回复飞回来
+    }
+
+    // 绑定"行为"到"骨架"：
+    sendBtn.addEventListener("click", sendMessage);      // 点按钮 → 发送
+    inputBox.addEventListener("keydown", (e) => {        // 按回车 → 也发送
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>

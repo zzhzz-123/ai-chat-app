@@ -103,6 +103,10 @@ def chat():
 # host="0.0.0.0" : 打开大门，让外界能访问
 # PORT          : 云端平台会通过环境变量 PORT 告诉我们门牌号
 #                 （每家平台的规矩不同，所以不能写死 5000）
+# debug         : 开发模式开关 —— 本地开发开着方便（改代码自动重启），
+#                 生产环境必须关（开着 = 把调试器暴露给全世界，安全大忌）
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))  # 云端用 PORT，本地默认 5000
-    app.run(debug=True, host="0.0.0.0", port=port)
+    port = int(os.environ.get("PORT", 5000))
+    # 默认关闭；本地想开就设环境变量 FLASK_DEBUG=1
+    debug = os.environ.get("FLASK_DEBUG", "").lower() in ("1", "true", "yes")
+    app.run(debug=debug, host="0.0.0.0", port=port)
